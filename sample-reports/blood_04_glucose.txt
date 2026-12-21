@@ -1,0 +1,4 @@
+Patient: A-1004
+Fasting blood sample
+Glucose: 182 mg/dL
+Hemoglobin: 15.0 g/dL

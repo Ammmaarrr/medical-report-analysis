@@ -1,0 +1,6 @@
+Patient: A-1001
+Test: Complete Blood Count (CBC)
+Hemoglobin: 14.2 g/dL
+WBC: 6.8 x10^9/L
+Platelets: 260 x10^9/L
+Glucose: 92 mg/dL

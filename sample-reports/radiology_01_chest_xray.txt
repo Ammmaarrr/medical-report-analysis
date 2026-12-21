@@ -1,0 +1,3 @@
+Study: Chest X-ray, PA view
+Findings: Lung fields are clear. Heart size normal.
+Impression: Right lower lobe opacity, suggestive of pneumonia.

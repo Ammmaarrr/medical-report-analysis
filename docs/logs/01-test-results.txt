@@ -1,0 +1,8 @@
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 -- analysis.AnalysisEngineTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 -- analysis.ProcessorRegistryTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0 -- analysis.ProcessorsTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 -- integration.EndToEndTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 -- result.ResultRepositoryTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- upload.ReportUploaderTest
+[INFO] Tests run: 37, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

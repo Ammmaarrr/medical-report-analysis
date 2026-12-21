@@ -1,0 +1,3 @@
+Specimen: Colon biopsy
+Histology: Glandular architecture distorted.
+Diagnosis: Invasive adenocarcinoma, moderately differentiated (malignant)

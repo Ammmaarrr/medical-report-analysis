@@ -1,0 +1,3 @@
+Specimen: Skin punch biopsy, left forearm
+Histology: Chronic inflammation, no atypia.
+Diagnosis: Benign dermatitis

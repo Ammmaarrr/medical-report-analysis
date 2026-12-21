@@ -1,0 +1,29 @@
+=== Medical Report Analysis ===
+Uploaded 13 reports from 'sample-reports'
+
+ID       FILE                           CATEGORY     THREAD     FINDING
+RPT-001  blood_01_routine.txt           BLOOD_TEST   analyzer-1 4 markers checked, all in range
+RPT-002  blood_02_anemia.csv            BLOOD_TEST   analyzer-2 [ABNORMAL] 3 markers checked, out of range: Hemoglobin=9.8 (low)
+RPT-003  blood_03_infection.json        BLOOD_TEST   analyzer-3 [ABNORMAL] 4 markers checked, out of range: WBC=15.2 (high)
+RPT-004  blood_04_glucose.txt           BLOOD_TEST   analyzer-4 [ABNORMAL] 2 markers checked, out of range: Glucose=182 (high)
+RPT-005  note_unclassified.txt          UNCLASSIFIED analyzer-2 No matching report category
+RPT-006  pathology_01_skin_biopsy.txt   PATHOLOGY    analyzer-4 Diagnosis: Benign dermatitis
+RPT-007  pathology_02_colon_biopsy.txt  PATHOLOGY    analyzer-1 [ABNORMAL] Diagnosis: Invasive adenocarcinoma, moderately differentiated (malignant)
+RPT-008  pathology_03_cervical.csv      PATHOLOGY    analyzer-3 [ABNORMAL] Diagnosis: Low-grade dysplasia
+RPT-009  pathology_04_thyroid.json      PATHOLOGY    analyzer-2 Diagnosis: Benign follicular nodule
+RPT-010  radiology_01_chest_xray.txt    RADIOLOGY    analyzer-3 [ABNORMAL] Impression: Right lower lobe opacity, suggestive of pneumonia.
+RPT-011  radiology_02_knee_mri.txt      RADIOLOGY    analyzer-4 Impression: No acute abnormality.
+RPT-012  radiology_03_head_ct.json      RADIOLOGY    analyzer-1 Impression: No intracranial hemorrhage. Ventricles normal.
+RPT-013  radiology_04_abdomen_us.txt    RADIOLOGY    analyzer-4 [ABNORMAL] Impression: 2.1 cm hepatic mass, recommend CT follow-up.
+
+--- Summary ---
+BLOOD_TEST    4 report(s)
+PATHOLOGY     4 report(s)
+RADIOLOGY     4 report(s)
+UNCLASSIFIED  1 report(s)
+Abnormal findings: 7
+Reports handled per worker thread: {analyzer-1=3, analyzer-2=3, analyzer-3=3, analyzer-4=4}
+
+Timing (each report simulates 300 ms of work):
+  1 thread  :  4077 ms
+  4 threads :  1243 ms

@@ -1,0 +1,80 @@
+<h1>Q3: AI-Based Medical Report Analysis System</h1>
+<div class="meta">Student Name: ____________ &nbsp;|&nbsp; Reg. Number: ____________ &nbsp;|&nbsp; Section/Program: ____________<br>
+Evaluated for CLO-1 (P3), GA-2 &nbsp;|&nbsp; Java 17, Maven 3.9, JUnit 5</div>
+
+<h2>1. What the system does</h2>
+<p>The application takes medical report files, works out which kind of report each one is (blood test, radiology or pathology), pulls out the key finding, flags anything abnormal, and stores the results. It handles three file formats (plain text, CSV and flat JSON) and analyses many reports at once on a thread pool.</p>
+<p>The "AI" part is a rule-based stand-in: keyword scoring decides the category and simple rules read the findings. That keeps the project self-contained and testable, and the design leaves room to swap in a real model. The reference ranges and alert words are illustrative and not clinical advice.</p>
+
+<h2>2. Abstraction and modularity</h2>
+{{img:screenshots/00-class-diagram.png|Figure 1. Class diagram. Dashed boxes are the independent modules; arrows show extends, implements and uses.}}
+<h3>Modules</h3>
+<table>
+<tr><th>Module</th><th>Classes</th><th>Responsibility</th></tr>
+<tr><td>model</td><td>MedicalReport, ReportFormat</td><td>The shared vocabulary: a report and its file format.</td></tr>
+<tr><td>upload</td><td>ReportUploader, ContentExtractor and its Text, Csv and Json implementations</td><td>Reads files, detects the format, rejects unsupported or empty files, and converts every format to the same "label: value" text.</td></tr>
+<tr><td>analysis</td><td>ReportProcessor, AbstractReportProcessor, three processors, ProcessorRegistry, AnalysisEngine</td><td>Chooses the category and reads the findings. The engine runs this on a thread pool.</td></tr>
+<tr><td>result</td><td>AnalysisResult, ResultRepository</td><td>Immutable result records and a thread-safe store with summaries.</td></tr>
+</table>
+<h3>Interfaces and abstract classes</h3>
+<ul>
+<li><code>ReportProcessor</code> is the interface for "a thing that handles one category". It has three methods: <code>category()</code>, <code>matchScore(text)</code> and <code>analyze(report, text)</code>.</li>
+<li><code>AbstractReportProcessor</code> is a template. It implements <code>matchScore</code> (count the category keywords found) and <code>analyze</code> (call the subclass, wrap the answer in a result) as <code>final</code> methods. A subclass only provides <code>keywords()</code> and <code>readFindings(text)</code>. The radiology and pathology processors are about 30 lines each, and the blood-test one is about 55 because it carries the reference ranges.</li>
+<li><code>ContentExtractor</code> does the same job for file formats.</li>
+</ul>
+<h3>Adding a category without changing existing code</h3>
+<p>The registry asks every registered processor how well it matches and takes the highest score, so the engine never has a <code>switch</code> on category. To add a category you write one class and register it. The test <code>newCategoryCanBeAddedWithoutChangingExistingCode</code> does exactly this with a made-up <code>DentalProcessor</code> and no edits to existing classes:</p>
+<pre>ProcessorRegistry registry = ProcessorRegistry.withDefaults();
+registry.register(new DentalProcessor());          // the only line that knows about the new category</pre>
+<h3>Encapsulation, cohesion and coupling</h3>
+<p>Fields are private and final. The model types are records. <code>ResultRepository</code> hides its <code>ConcurrentHashMap</code> and only exposes queries. The upload module knows nothing about categories, the processors know nothing about threads, and the repository knows nothing about either. <code>AnalysisEngine</code> is the only class that touches all three modules, and it does so through their public methods.</p>
+
+<h2>3. Concurrent processing</h2>
+<p><code>AnalysisEngine</code> owns an <code>ExecutorService</code> created with <code>Executors.newFixedThreadPool(n)</code>. <code>analyzeAll(reports)</code> turns each report into a <code>Callable</code>, submits them all with <code>invokeAll</code>, and collects the futures in input order, so the output list lines up with the input even though the work finishes in any order. Worker threads are named <code>analyzer-1</code>, <code>analyzer-2</code> and so on, and each result records which thread produced it.</p>
+{{code:../src/main/java/com/healthtech/report/analysis/AnalysisEngine.java}}
+<p>Shared state is limited to the <code>ResultRepository</code> (a <code>ConcurrentHashMap</code>) and the uploader's id counter (an <code>AtomicInteger</code>). Everything else is immutable. <code>close()</code> shuts the pool down and waits up to ten seconds for running tasks.</p>
+<p>Real analysis would call OCR or a model and take a while, so each task sleeps 300 ms to stand in for that work. Without it the sample files finish in microseconds and parallelism would be impossible to see.</p>
+
+<h2>4. Integration and demonstration</h2>
+<p>The demo reads 13 files from <code>sample-reports/</code>: four blood tests, four radiology reports and four pathology reports, spread across <code>.txt</code>, <code>.csv</code> and <code>.json</code>, plus one appointment reminder that belongs to no category.</p>
+{{img:screenshots/01-sample-reports.png|Figure 2. The uploaded sample files.}}
+<p>Running <code>java -jar target/medical-report-analysis-1.0.0.jar</code> uploads them, analyses them on four threads, and prints one line per report and a summary.</p>
+{{img:screenshots/02-demo-concurrent-processing.png|Figure 3. Three categories processed together. The THREAD column shows the work spread over analyzer-1 to analyzer-4.}}
+<table>
+<tr><th>What to look at</th><th>What the run shows</th></tr>
+<tr><td>Three categories</td><td>BLOOD_TEST 4, RADIOLOGY 4, PATHOLOGY 4, and the unrelated note lands in UNCLASSIFIED instead of being dropped or mislabelled.</td></tr>
+<tr><td>Three formats</td><td>The CSV anemia report and the JSON infection report are analysed the same way as the text ones (Hemoglobin=9.8 low, WBC=15.2 high).</td></tr>
+<tr><td>Concurrency</td><td>All four worker threads took part: <code>{analyzer-1=3, analyzer-2=3, analyzer-3=4, analyzer-4=3}</code>.</td></tr>
+<tr><td>Speed-up</td><td>With 300 ms of simulated work per report, one thread took 4,090 ms and four threads took 1,247 ms, about 3.3 times faster. The first figure includes JVM warm-up, so treat the ratio as approximate.</td></tr>
+<tr><td>Findings</td><td>7 reports are flagged abnormal. "No intracranial hemorrhage" is correctly not flagged, because the radiology processor ignores an alert word when a negation such as "no" or "without" appears earlier in the same sentence.</td></tr>
+</table>
+<p>I found the negation problem while checking the first demo output, which had marked the normal head CT as abnormal. I fixed it and added tests for it (<code>radiologyDoesNotFlagNegatedFindings</code> and <code>radiologyFlagsFindingAfterANegatedSentence</code>).</p>
+
+<h2>5. Testing</h2>
+<p>37 JUnit 5 tests pass. They are not part of the three marked requirements, but they are what let me change the negation logic with confidence.</p>
+{{img:screenshots/03-test-results.png|Figure 4. mvn clean verify: 37 tests, 0 failures.}}
+<table>
+<tr><th>Test class</th><th>Tests</th><th>Covers</th></tr>
+<tr><td>ReportUploaderTest</td><td>11</td><td>format detection, unsupported and empty files, CSV and JSON conversion, folder upload order</td></tr>
+<tr><td>ProcessorsTest</td><td>13</td><td>blood reference-range boundaries, radiology and pathology alert words, negation</td></tr>
+<tr><td>ProcessorRegistryTest</td><td>5</td><td>best-match selection, no match, adding a new category</td></tr>
+<tr><td>AnalysisEngineTest</td><td>4</td><td>ordering, several worker threads used, parallel run faster than the sum of its tasks, unclassified handling</td></tr>
+<tr><td>ResultRepositoryTest</td><td>2</td><td>summaries; 8 threads saving 8,000 results with none lost</td></tr>
+<tr><td>EndToEndTest</td><td>2</td><td>the real <code>sample-reports</code> folder through all three modules</td></tr>
+</table>
+<p>I also ran PMD 7 with the same rule set as the other two projects. The first run reported 7 style issues (field order, an assignment inside a loop condition, a magic number and similar) and I fixed all of them, so the final run reports 0.</p>
+{{img:screenshots/04-pmd.png|Figure 5. PMD after fixes: 0 findings.}}
+
+<h2>6. Limits</h2>
+<ul>
+<li>PDF and scanned images are not supported. Adding them means writing one more <code>ContentExtractor</code>, for example with PDFBox or OCR.</li>
+<li>The JSON extractor handles flat objects only.</li>
+<li>Keyword matching can misclassify a report that mixes categories. The highest score wins and ties go to the processor registered first.</li>
+<li>Results live in memory and disappear when the program ends.</li>
+</ul>
+
+<h2>7. How to run</h2>
+<pre>mvn clean verify                                          # compile, 37 tests, package
+java -jar target/medical-report-analysis-1.0.0.jar        # demo on ./sample-reports
+java -jar target/medical-report-analysis-1.0.0.jar DIR    # demo on another folder
+python tools/class_diagram.py                             # regenerate the class diagram</pre>

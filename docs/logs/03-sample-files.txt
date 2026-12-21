@@ -1,0 +1,13 @@
+sample-reports/blood_01_routine.txt
+sample-reports/blood_02_anemia.csv
+sample-reports/blood_03_infection.json
+sample-reports/blood_04_glucose.txt
+sample-reports/note_unclassified.txt
+sample-reports/pathology_01_skin_biopsy.txt
+sample-reports/pathology_02_colon_biopsy.txt
+sample-reports/pathology_03_cervical.csv
+sample-reports/pathology_04_thyroid.json
+sample-reports/radiology_01_chest_xray.txt
+sample-reports/radiology_02_knee_mri.txt
+sample-reports/radiology_03_head_ct.json
+sample-reports/radiology_04_abdomen_us.txt
